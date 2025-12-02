@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4f46e5">
+    <title>FocusFlow Mobile</title>
+    <!-- Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --bg: #f3f4f6;
+            --sidebar: #ffffff;
+            --text: #1f2937;
+            --border-radius: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            flex-direction: column; /* Changed for Mobile default */
+            overflow: hidden;
+        }
+
+        /* --- NAVIGATION (Bottom Bar for Mobile) --- */
+        .sidebar {
+            background: var(--sidebar);
+            display: flex;
+            flex-direction: row;
+            justify-content: space-around;
+            align-items: center;
+            padding: 10px 0;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+            z-index: 100;
+            height: 70px;
+            width: 100%;
+            order: 2; /* Puts nav at bottom */
+        }
+
+        .nav-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 15px;
+            border: none;
+            background: transparent;
+            color: #9ca3af;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .nav-btn.active { color: var(--primary); background: #eff6ff; }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            order: 1; /* Puts content above nav */
+            position: relative;
+        }
+
+        .section { display: none; height: 100%; animation: fadeIn 0.3s ease; }
+        .section.active { display: flex; flex-direction: column; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        h1 { margin-bottom: 15px; font-size: 1.5rem; color: var(--text); }
+
+        /* --- TODO LIST --- */
+        .todo-input-container { display: flex; gap: 8px; margin-bottom: 15px; }
+        input[type="text"] {
+            flex: 1; padding: 12px; border: 2px solid #e5e7eb; border-radius: var(--border-radius); font-size: 1rem;
+        }
+        .add-btn {
+            padding: 0 20px; background: var(--primary); color: white; border: none; border-radius: var(--border-radius); font-weight: 600;
+        }
+        .todo-item {
+            background: white; padding: 15px; margin-bottom: 8px; border-radius: var(--border-radius);
+            display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .todo-item.completed span { text-decoration: line-through; color: #9ca3af; }
+        .btn-icon { background: none; border: none; font-size: 1.2rem; padding: 5px; margin-left: 5px; }
+        .check-btn { color: #10b981; } 
+        .delete-btn { color: #ef4444; }
+
+        /* --- TIMER --- */
+        .timer-container {
+            flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: white; border-radius: var(--border-radius); box-shadow: 0 2px 10px rgba(0,0,0,0.05); padding: 20px;
+        }
+        .time-display { font-size: 4.5rem; font-weight: 600; color: var(--primary); margin: 20px 0; font-variant-numeric: tabular-nums; }
+        .start-btn {
+            padding: 15px 40px; background: var(--primary); color: white; border: none; border-radius: 50px; font-size: 1.2rem; margin-bottom: 20px; width: 80%;
+        }
+        .timer-modes { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; width: 100%; }
+        .mode-btn { background: #f3f4f6; border: none; padding: 8px 12px; border-radius: 8px; font-size: 0.9rem; }
+        .mode-btn.active { background: #e0e7ff; color: var(--primary); font-weight: 600; }
+
+        /* --- CALENDAR --- */
+        .calendar-wrapper { background: white; padding: 15px; border-radius: var(--border-radius); height: 100%; display: flex; flex-direction: column; }
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+        .day { padding: 10px 5px; border-radius: 8px; font-size: 0.9rem; }
+        .day.today { background: var(--primary); color: white; }
+
+        /* --- BOARD --- */
+        .board-wrapper {
+            background: white; border-radius: var(--border-radius); height: 100%; display: flex; flex-direction: column; overflow: hidden; position: relative;
+        }
+        .toolbar {
+            padding: 10px; border-bottom: 1px solid #eee; display: flex; gap: 10px; align-items: center; justify-content: space-between; background: #fff;
+        }
+        canvas { touch-action: none; width: 100%; flex: 1; display: block; }
+        
+        /* Desktop override */
+        @media (min-width: 768px) {
+            body { flex-direction: row; }
+            .sidebar { width: 80px; height: 100vh; flex-direction: column; justify-content: flex-start; padding-top: 20px; order: 1; }
+            .main-content { order: 2; padding: 40px; }
+            .nav-btn { margin-bottom: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- MAIN AREA -->
+    <main class="main-content">
+        <!-- 1. TODO -->
+        <section id="todo" class="section active">
+            <h1>Tasks</h1>
+            <div class="todo-input-container">
+                <input type="text" id="todoInput" placeholder="Add a task...">
+                <button class="add-btn" onclick="addTodo()">+</button>
+            </div>
+            <ul style="list-style: none;" id="todoList"></ul>
+        </section>
+
+        <!-- 2. TIMER -->
+        <section id="timer" class="section">
+            <h1>Timer</h1>
+            <div class="timer-container">
+                <div class="timer-modes">
+                    <button class="mode-btn active" onclick="setTimerMode(25)">Focus</button>
+                    <button class="mode-btn" onclick="setTimerMode(5)">Short</button>
+                    <button class="mode-btn" onclick="setTimerMode(15)">Long</button>
+                </div>
+                <div class="time-display" id="timeDisplay">25:00</div>
+                <button class="start-btn" id="startBtn" onclick="toggleTimer()">Start Focus</button>
+                <button style="background:none; border:none; color:#6b7280;" onclick="resetTimer()">Reset</button>
+            </div>
+        </section>
+
+        <!-- 3. CALENDAR -->
+        <section id="calendar" class="section">
+            <h1>Calendar</h1>
+            <div class="calendar-wrapper">
+                <div class="calendar-header">
+                    <h2 id="monthYear" style="font-size: 1.1rem;"></h2>
+                    <div>
+                        <i class="fas fa-chevron-left" onclick="changeMonth(-1)" style="padding:10px;"></i>
+                        <i class="fas fa-chevron-right" onclick="changeMonth(1)" style="padding:10px;"></i>
+                    </div>
+                </div>
+                <div class="calendar-grid" id="calendarGrid"></div>
+            </div>
+        </section>
+
+        <!-- 4. BOARD -->
+        <section id="board" class="section">
+            <div class="board-wrapper">
+                <div class="toolbar">
+                    <input type="color" id="penColor" value="#000000" style="width:30px; height:30px; border:none;">
+                    <i class="fas fa-trash" onclick="clearBoard()" style="font-size:1.2rem; color:#ef4444; padding:5px;"></i>
+                    <i class="fas fa-save" onclick="saveBoard()" style="font-size:1.2rem; color:#4f46e5; padding:5px;"></i>
+                </div>
+                <canvas id="drawingCanvas"></canvas>
+            </div>
+        </section>
+    </main>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav class="sidebar">
+        <button class="nav-btn active" onclick="switchTab('todo')"><i class="fas fa-check-square"></i></button>
+        <button class="nav-btn" onclick="switchTab('timer')"><i class="fas fa-clock"></i></button>
+        <button class="nav-btn" onclick="switchTab('calendar')"><i class="fas fa-calendar-alt"></i></button>
+        <button class="nav-btn" onclick="switchTab('board')"><i class="fas fa-pen-fancy"></i></button>
+    </nav>
+
+    <script>
+        // --- NAVIGATION ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            
+            // Highlight Icon
+            const map = {'todo':0, 'timer':1, 'calendar':2, 'board':3};
+            document.querySelectorAll('.nav-btn')[map[tabId]].classList.add('active');
+
+            if(tabId === 'board') setTimeout(resizeCanvas, 50);
+        }
+
+        // --- TODO ---
+        let todos = JSON.parse(localStorage.getItem('todos')) || [];
+        function renderTodos() {
+            const list = document.getElementById('todoList');
+            list.innerHTML = todos.map((t, i) => `
+                <li class="todo-item ${t.completed ? 'completed' : ''}">
+                    <span onclick="toggleTodo(${i})">${t.text}</span>
+                    <button class="btn-icon delete-btn" onclick="deleteTodo(${i})"><i class="fas fa-times"></i></button>
+                </li>
+            `).join('');
+            localStorage.setItem('todos', JSON.stringify(todos));
+        }
+        function addTodo() {
+            const input = document.getElementById('todoInput');
+            if(input.value.trim()) { todos.push({text: input.value, completed: false}); input.value=''; renderTodos(); }
+        }
+        function toggleTodo(i) { todos[i].completed = !todos[i].completed; renderTodos(); }
+        function deleteTodo(i) { todos.splice(i, 1); renderTodos(); }
+        renderTodos();
+
+        // --- TIMER ---
+        let timeLeft = 1500, timerId = null, isRunning = false;
+        function updateDisplay() {
+            document.getElementById('timeDisplay').innerText = 
+                `${Math.floor(timeLeft/60).toString().padStart(2,'0')}:${(timeLeft%60).toString().padStart(2,'0')}`;
+        }
+        function toggleTimer() {
+            const btn = document.getElementById('startBtn');
+            if(isRunning) { clearInterval(timerId); btn.innerText = "Start Focus"; btn.style.background = "#4f46e5"; }
+            else {
+                timerId = setInterval(() => {
+                    if(timeLeft > 0) { timeLeft--; updateDisplay(); }
+                    else { resetTimer(); alert("Time up!"); }
+                }, 1000);
+                btn.innerText = "Pause"; btn.style.background = "#d97706";
+            }
+            isRunning = !isRunning;
+        }
+        function resetTimer() { clearInterval(timerId); isRunning=false; timeLeft=1500; updateDisplay(); document.getElementById('startBtn').innerText="Start Focus"; }
+        function setTimerMode(m) { resetTimer(); timeLeft = m*60; updateDisplay(); }
+
+        // --- CALENDAR ---
+        let date = new Date();
+        function renderCalendar() {
+            const y = date.getFullYear(), m = date.getMonth();
+            document.getElementById('monthYear').innerText = new Date(y, m).toLocaleString('default', {month:'long', year:'numeric'});
+            const grid = document.getElementById('calendarGrid'); grid.innerHTML = '';
+            
+            ['S','M','T','W','T','F','S'].forEach(d => grid.innerHTML += `<div style="font-weight:bold; color:#9ca3af; margin-bottom:5px;">${d}</div>`);
+            
+            for(let i=0; i<new Date(y, m, 1).getDay(); i++) grid.innerHTML += `<div></div>`;
+            const today = new Date();
+            for(let i=1; i<=new Date(y, m+1, 0).getDate(); i++) {
+                let cls = (i === today.getDate() && m === today.getMonth()) ? 'today' : '';
+                grid.innerHTML += `<div class="day ${cls}">${i}</div>`;
+            }
+        }
+        function changeMonth(s) { date.setMonth(date.getMonth()+s); renderCalendar(); }
+        renderCalendar();
+
+        // --- BOARD (TOUCH SUPPORTED) ---
+        const canvas = document.getElementById('drawingCanvas');
+        const ctx = canvas.getContext('2d');
+        let painting = false;
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight - 55;
+            let data = localStorage.getItem('drawingBoard');
+            if(data) { let img = new Image(); img.onload = () => ctx.drawImage(img,0,0); img.src = data; }
+        }
+
+        function getPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            // Check if it's a touch event or mouse event
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+
+        function startDraw(e) {
+            painting = true;
+            draw(e);
+        }
+        
+        function endDraw() {
+            painting = false;
+            ctx.beginPath();
+            localStorage.setItem('drawingBoard', canvas.toDataURL());
+        }
+
+        function draw(e) {
+            if(!painting) return;
+            e.preventDefault(); // Stop scrolling when drawing
+            const pos = getPos(e);
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = document.getElementById('penColor').value;
+            
+            ctx.lineTo(pos.x, pos.y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(pos.x, pos.y);
+        }
+
+        // Mouse Events
+        canvas.addEventListener('mousedown', startDraw);
+        canvas.addEventListener('mouseup', endDraw);
+        canvas.addEventListener('mousemove', draw);
+        
+        // Touch Events (For Android)
+        canvas.addEventListener('touchstart', startDraw, {passive: false});
+        canvas.addEventListener('touchend', endDraw);
+        canvas.addEventListener('touchmove', draw, {passive: false});
+
+        function clearBoard() { ctx.clearRect(0,0,canvas.width,canvas.height); localStorage.removeItem('drawingBoard'); }
+        function saveBoard() { 
+            const link = document.createElement('a'); link.download = 'sketch.png'; link.href = canvas.toDataURL(); link.click(); 
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+    </script>
+</body>
+</html>
